@@ -1,7 +1,11 @@
-// පිටු වෙනස් කළ විට පහත අංකය වැඩි කරන්න (v1 -> v2) එවිට ෆෝන්වල යාවත්කාලීන වේ.
-var VER = 'pothe-v2';
+// පිටු වෙනස් කළ විට පහත අංකය වැඩි කරන්න (v1 -> v2 -> v3) එවිට ෆෝන්වල යාවත්කාලීන වේ.
+var VER = 'pothe-v3';
 var TOTAL = 57;
-var CORE = ['./', 'pages/phone.js', 'index.html', 'manifest.json', 'images/cover.png', 'images/first.png', 'images/back.png', 'images/next.png', 'images/last.png', 'images/icon-192.png', 'images/icon-512.png', 'images/apple-touch-icon.png'];
+var CORE = ['./', 'index.html', 'sw.js', 'manifest.json',
+  'pages/phone.js',
+  'images/cover.png', 'images/first.png', 'images/back.png', 'images/next.png',
+  'images/last.png', 'images/icon-192.png', 'images/icon-512.png',
+  'images/apple-touch-icon.png', 'images/call.jpg', 'images/clos.png'];
 for (var i = 1; i <= TOTAL; i++) CORE.push('pages/page' + i + '.html');
 
 self.addEventListener('install', function (e) {
@@ -14,7 +18,7 @@ self.addEventListener('activate', function (e) {
     return Promise.all(ks.filter(function (k) { return k !== VER; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
-// cache first, refresh in background (fonts included)
+// Cache-first for reliable offline use; refresh successful requests in the background.
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
@@ -23,7 +27,11 @@ self.addEventListener('fetch', function (e) {
       var net = fetch(req).then(function (res) {
         if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
         return res;
-      }).catch(function () { return hit; });
+      }).catch(function () {
+        if (hit) return hit;
+        if (req.mode === 'navigate') return c.match('index.html');
+        return Response.error();
+      });
       return hit || net;
     });
   }));
